@@ -1,0 +1,71 @@
+services:
+  ac:
+    build: ./ac
+    command: sleep infinity
+    environment:
+      MATRICULA: ${MATRICULA}
+      SENHA_RAIZ: ${SENHA_RAIZ}
+      SENHA_INTER: ${SENHA_INTER}
+      SENHA_SERVIDOR: ${SENHA_SERVIDOR}
+    volumes:
+      - dados_ac:/dados            # chaves privadas e bases da AC (só a AC acessa)
+      - pki_publico:/publico       # raiz, intermediária, cadeia e LCR (públicos)
+      - pki_proxy:/proxy_pki       # certificado e chave do servidor (entregues ao proxy)
+      - troca:/troca               # CSRs enviados pelos clientes e certificados emitidos
+    networks: [mensageiro]
+
+  servidor:
+    build: ./servidor
+    environment:
+      PROXY_TOKEN: ${PROXY_TOKEN}
+    expose:
+      - "8000"                     # sem "ports": inacessível do hospedeiro
+    volumes:
+      - dados_servidor:/dados
+    networks: [mensageiro]
+
+  proxy:
+    image: nginx:1.27-alpine
+    # espera a AC emitir o certificado do servidor antes de iniciar o nginx
+    command: ["/bin/sh", "-c", "until [ -f /pki/servidor.pem ] && [ -f /publico/lcr.pem ]; do sleep 1; done; exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    environment:
+      PROXY_TOKEN: ${PROXY_TOKEN}
+    ports:
+      - "8443:8443"                # única porta publicada
+    volumes:
+      - ./proxy/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - pki_proxy:/pki:ro
+      - pki_publico:/publico:ro
+    depends_on: [servidor]
+    networks:
+      mensageiro:
+        aliases: [mensageiro.lab]
+
+  cliente:
+    build: ./cliente
+    command: sleep infinity
+    environment:
+      SENHA_ALICE: ${SENHA_ALICE}
+      SENHA_BRUNO: ${SENHA_BRUNO}
+      SENHA_EVA: ${SENHA_EVA}
+    volumes:
+      - dados_alice:/dados/alice
+      - dados_bruno:/dados/bruno
+      - dados_eva:/dados/eva
+      - pki_publico:/publico:ro
+      - troca:/troca
+      - dados_servidor:/servidor_dados   # só usado pelos ataques da Etapa 7 (simula servidor invadido)
+    networks: [mensageiro]
+
+networks:
+  mensageiro:
+
+volumes:
+  dados_ac:
+  pki_publico:
+  pki_proxy:
+  troca:
+  dados_servidor:
+  dados_alice:
+  dados_bruno:
+  dados_eva:

@@ -1,0 +1,36 @@
+[ req ]
+distinguished_name = req_dn
+prompt = no
+[ req_dn ]
+CN = placeholder
+
+[ ca ]
+default_ca = CA_raiz
+[ CA_raiz ]
+dir = /dados/raiz
+database = $dir/index.txt
+serial = $dir/serial
+crlnumber = $dir/crlnumber
+new_certs_dir = $dir/newcerts
+certificate = $dir/cert.pem
+private_key = $dir/key.pem
+default_md = sha384
+default_days = 1825
+default_crl_days = 3650
+policy = policy_cn
+unique_subject = no
+copy_extensions = none
+
+[ policy_cn ]
+commonName = supplied
+
+[ v3_raiz ]
+basicConstraints = critical, CA:TRUE
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+
+[ v3_inter ]
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always

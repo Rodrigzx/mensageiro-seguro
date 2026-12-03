@@ -1,0 +1,33 @@
+[ req ]
+distinguished_name = req_dn
+prompt = no
+[ req_dn ]
+CN = placeholder
+
+[ ca ]
+default_ca = CA_inter
+[ CA_inter ]
+dir = /dados/inter
+database = $dir/index.txt
+serial = $dir/serial
+crlnumber = $dir/crlnumber
+new_certs_dir = $dir/newcerts
+certificate = $dir/cert.pem
+private_key = $dir/key.pem
+default_md = sha256
+default_days = 365
+default_crl_days = 30
+policy = policy_cn
+unique_subject = no
+copy_extensions = none
+
+[ policy_cn ]
+commonName = supplied
+
+[ v3_servidor ]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:mensageiro.lab
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
